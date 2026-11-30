@@ -51,9 +51,32 @@ It might take a little bit to start up the first time, this is because Docker ne
 
 You can also control the project from the Docker Desktop GUI
 
-#### ./test-pipeline
+#### Generate conversations and run a load test
 
-This is a BASH script that  sends a single request into the pipeline.
+With the GameTox dataset available at `data/train.csv`, generate the input
+conversations from the repository root:
+
+```bash
+docker compose --profile load-test run --rm conversation-generator
+```
+
+This writes `testing/conversations.json`. Start the load test
+with:
+
+```bash
+docker compose --profile load-test run --rm load-test
+```
+
+The load-test container targets Caddy inside the Compose network. It starts
+Caddy and its dependencies if they are not already running. The generator and
+load-test services are opt-in and are not started by the default `docker compose
+up` command. To override the load-test virtual-user count, for example, run
+`docker compose --profile load-test run -e VUS=20 --rm load-test`.
+
+#### Pipeline smoke tests
+
+The [testing directory](./testing) contains the conversation generator, k6
+load test, and smoke-test scripts. To send a single request into the pipeline:
 
 1. First, make the script runnable on your machine: `chmod 755 test-pipeline`
 
