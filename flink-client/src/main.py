@@ -43,7 +43,8 @@ class ToxicityClassifier(MapFunction):
     def map(self, value):
         import torch
 
-        text = str(json.loads(value))
+        json_data = json.loads(value)
+        text = json_data['message']
         if not text:
             return json.dumps(
                 {"text": text, "label": None, "error": "empty message"}

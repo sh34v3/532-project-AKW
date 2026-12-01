@@ -9,7 +9,7 @@ def main():
     parser = argparse.ArgumentParser(description="Generate synthetic MMORPG chats")
     parser.add_argument("--dataset", default="data/train.csv")
     parser.add_argument("--text-column", default="message")
-    parser.add_argument("--conversations", type=int, default=100)
+    parser.add_argument("--conversations", type=int, default=5)
     parser.add_argument("--players", type=int, default=50)
     parser.add_argument("--output", default="conversations.json")
     parser.add_argument("--seed", type=int, default=42)

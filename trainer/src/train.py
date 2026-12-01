@@ -8,8 +8,10 @@ from transformers import (
     AutoTokenizer,
     DataCollatorWithPadding,
     Trainer,
+    TrainerCallback,
     TrainingArguments,
 )
+from transformers.trainer_utils import get_last_checkpoint
 
 # list of possible labels for a given text input
 # ordered according to the outputs represented by the
@@ -85,6 +87,16 @@ class TextDataset(torch.utils.data.Dataset):
         return item
 
 
+class StepCheckpointCallback(TrainerCallback):
+    def __init__(self, checkpoint_steps):
+        self.checkpoint_steps = checkpoint_steps
+
+    def on_step_end(self, args, state, control, **kwargs):
+        if state.global_step % self.checkpoint_steps == 0:
+            control.should_save = True
+        return control
+
+
 def main():
     # setup arguments
     ap = argparse.ArgumentParser()
@@ -108,11 +120,30 @@ def main():
     ap.add_argument("--base-model", default="distilbert-base-uncased")
 
     ap.add_argument("--epochs", type=int, default=1)
-    ap.add_argument("--batch-size", type=int, default=32)
+    ap.add_argument("--batch-size", type=int, default=8)
+    ap.add_argument(
+        "--gradient-accumulation-steps",
+        type=int,
+        default=4,
+        help="number of micro-batches to accumulate before each optimizer step",
+    )
     ap.add_argument("--lr", type=float, default=5e-5)
     ap.add_argument("--max-length", type=int, default=128)
     ap.add_argument("--max-train-examples", type=int, default=None)
+    ap.add_argument(
+        "--checkpoint-steps",
+        type=int,
+        default=50,
+        help="save a resumable checkpoint every N training steps",
+    )
     args = ap.parse_args()
+
+    if args.checkpoint_steps <= 0:
+        ap.error("--checkpoint-steps must be positive")
+    if args.batch_size <= 0:
+        ap.error("--batch-size must be positive")
+    if args.gradient_accumulation_steps <= 0:
+        ap.error("--gradient-accumulation-steps must be positive")
 
     # setup training dataframe
     train_df = prepare(pd.read_csv(args.train), args.text_col, args.label_col)
@@ -166,12 +197,13 @@ def main():
         num_train_epochs=args.epochs,
         per_device_train_batch_size=args.batch_size,
         per_device_eval_batch_size=args.batch_size * 2,
+        gradient_accumulation_steps=args.gradient_accumulation_steps,
         learning_rate=args.lr,
         weight_decay=0.01,
         evaluation_strategy="epoch",
         save_strategy="epoch",
         load_best_model_at_end=True,
-        metric_for_best_model="f1_macro",
+        metric_for_best_model="eval_loss",
         save_total_limit=1,
         logging_steps=50,
         report_to="none",
@@ -184,9 +216,15 @@ def main():
         eval_dataset=encode(val_df),
         tokenizer=tokenizer,
         data_collator=DataCollatorWithPadding(tokenizer),
+        callbacks=[StepCheckpointCallback(args.checkpoint_steps)],
     )
 
-    trainer.train()
+    checkpoint = get_last_checkpoint(training_args.output_dir)
+    if checkpoint:
+        print(f"Resuming training from checkpoint: {checkpoint}", flush=True)
+    else:
+        print("No checkpoint found; starting from the base model.", flush=True)
+    trainer.train(resume_from_checkpoint=checkpoint)
     print("final eval:", trainer.evaluate(), flush=True)
 
     trainer.save_model(args.output)
