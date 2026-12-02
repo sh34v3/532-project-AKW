@@ -6,6 +6,7 @@ import random
 import time
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from .job import Message
 
 app = FastAPI()
 
@@ -67,7 +68,7 @@ async def startup_event():
 
 
 @app.post("/submit_job")
-async def submit_job():
+async def submit_job(message: Message):
     print("submit-job endpoint called")
 
     global rabbit_channel, rabbit_connection
@@ -84,7 +85,8 @@ async def submit_job():
 
         job_payload = {
                 "task-id": id,
-                "source": f"container-{CONTAINER_ID}"
+                "source": f"container-{CONTAINER_ID}",
+                **message.model_dump(mode="json"),
             }
 
         # Publish the message to the queue
