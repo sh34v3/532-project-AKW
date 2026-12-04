@@ -7,5 +7,5 @@ class Message(BaseModel):
 
     from_user: str = Field(alias="from-user")
     to_user: str = Field(alias="to-user")
-    times_stamp: datetime = Field(alias="times-stamp")
+    event_time: datetime = Field(alias="event-time")
     message: str

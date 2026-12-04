@@ -57,9 +57,9 @@ class ConversationTracker(KeyedProcessFunction):
 
     def process_element(self, value, ctx):
         message = json.loads(value)
-        timestamp = message.get("times_stamp", message.get("times-stamp"))
+        timestamp = message.get("event_time", message.get("event-time"))
         if not isinstance(timestamp, str):
-            raise ValueError("Message must include a string times_stamp")
+            raise ValueError("Message must include a string event-time")
 
         event_time = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
         if event_time.tzinfo is None:
@@ -120,7 +120,7 @@ class ToxicityClassifier(MapFunction):
                 "conversation_started",
                 "from_user",
                 "to_user",
-                "times_stamp",
+                "event_time",
             )
             if key in json_data
         }
@@ -179,7 +179,7 @@ class ElasticsearchWriter(MapFunction):
             "conversation_started": {"type": "boolean"},
             "from_user": {"type": "keyword"},
             "to_user": {"type": "keyword"},
-            "times_stamp": {"type": "date"},
+            "event_time": {"type": "date"},
             "@timestamp": {"type": "date"},
         }
     }

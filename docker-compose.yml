@@ -137,19 +137,6 @@ services:
       - ./testing:/testing
       - ./data:/data:ro
 
-  load-test:
-    image: grafana/k6:latest
-    profiles: ["load-test"]
-    working_dir: /testing
-    command: ["run", "load_test.js"]
-    environment:
-      TARGET_URL: http://caddy:8080/submit_job
-    volumes:
-      - ./testing:/testing:ro
-    depends_on:
-      caddy:
-        condition: service_started
-
   elasticsearch:
     build: ./elasticsearch
     environment:

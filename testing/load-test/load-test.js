@@ -1,6 +1,7 @@
 import http from "k6/http";
-import { sleep, SharedArray } from "k6";
+import { sleep } from "k6";
 import execution from "k6/execution";
+import { SharedArray } from "k6/data";
 
 
 // load the name file into memory
@@ -88,7 +89,7 @@ export function simulate_stream() {
         const payload = JSON.stringify({
             'from-user': n1,
             'to-user': n2,
-            'time-stamp': new Date(timestamps[i]).toISOString(),
+            'event-time': new Date(timestamps[i]).toISOString(),
             message: messages[i]
         });
         const res = http.post(url, payload, {
