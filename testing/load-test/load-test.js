@@ -29,7 +29,7 @@ export const options = {
     },
   },
   thresholds: {
-    "http_req_duration{scenario:simulate_stream}": ["p(95)<3000"],
+    "http_req_duration{scenario:simulate_stream}": ["p(99)<15"],
     "http_req_failed{scenario:simulate_stream}": ["rate<0.01"],
   },
 };
