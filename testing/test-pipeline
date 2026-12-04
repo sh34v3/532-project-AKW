@@ -1,6 +1,0 @@
-#! /usr/bin/env bash
-
-# check health endpoint
-echo
-curl -X POST http://localhost:8080/submit_job 
-echo
