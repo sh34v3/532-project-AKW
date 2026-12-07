@@ -128,15 +128,6 @@ services:
       - ./data:/data:ro # GameTox train file
       - ./models:/models
 
-  conversation-generator:
-    image: python:3.11-slim
-    profiles: ["load-test"]
-    working_dir: /testing
-    command: ["python", "generate_conversation.py", "--dataset", "/data/train.csv"]
-    volumes:
-      - ./testing:/testing
-      - ./data:/data:ro
-
   elasticsearch:
     build: ./elasticsearch
     environment:

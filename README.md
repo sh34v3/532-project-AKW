@@ -56,38 +56,33 @@ It might take a little bit to start up the first time, this is because Docker ne
 
 You can also control the project from the Docker Desktop GUI
 
+
+#### Pipeline smoke tests
+
+The [testing directory](./testing) contains the smoke-test script which tests the pipeline against 3 cases: a toxic conversation, a non-toxic one, and one to test Flink windowing behavior.
+
+1. First, make the script runnable on your machine: `chmod 755 test-pipeline`
+
+2. With the pipeline running, execute the script: `./test-pipeline`
+
+
+#### load-test
+
+The [testing directory](./testing/load-test/) also contains the k6 load test script. To execute the load test:
+
+1. [install k6 locally](https://grafana.com/docs/k6/latest/set-up/install-k6/)
+
+2. run this command from the project directory: `k6 run ./testing/load-test/load-test.js`.
+
+k6 first spins up 40 execution threads ("virtual users"), then the threads concurrently submit conversations to the pipeline until 5000 have been submitted. The logic for creating and submitting a single conversation is documented in the `simulate_stream` function contained in `/testing/load-test/load-test.js`
+
+
 #### View Elasticsearch results
 
 When the Compose stack is running, open Kibana at [http://localhost:5601](http://localhost:5601). In **Discover**, create a data view for `toxicity-results*` if prompted to see the results written by Flink. The index stores fields such as `text`, `label`,
 `label_id`, `confidence`, `error`, and `@timestamp`. Results appear after messages have been processed by the pipeline.
 
 You can also inspect Elasticsearch directly at [http://localhost:9200](http://localhost:9200). For example, `http://localhost:9200/_cat/indices?v` lists indices, and `http://localhost:9200/toxicity-results/_search?pretty` shows indexed documents.
-
-#### Generate conversations and run a load test
-
-With the GameTox dataset available at `data/train.csv`, generate the input conversations from the repository root:
-
-```bash
-docker compose --profile load-test run --rm conversation-generator
-```
-
-This writes `testing/conversations.json`. Start the load test with:
-
-```bash
-docker compose --profile load-test run --rm load-test
-```
-The load-test container targets Caddy inside the Compose network. It starts
-
-Caddy and its dependencies if they are not already running. The generator and load-test services are opt-in and are not started by the default `docker compose up` command. To override the load-test virtual-user count, for example, run `docker compose --profile load-test run -e VUS=20 --rm load-test`.
-
-#### Pipeline smoke tests
-
-The [testing directory](./testing) contains the conversation generator, k6 load test, and smoke-test scripts. To send a single request into the pipeline:
-
-1. First, make the script runnable on your machine: `chmod 755 test-pipeline`
-
-2. With the pipeline running, execute the script: `./test-pipeline`
-
 
 
 ### Acknowledgements
